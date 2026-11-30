@@ -12,14 +12,14 @@ var CATS = ['美食', '活動', '交通雜支', '購物', '其他'];
 var MODES = ['規則', '全員', '指定'];
 var MAX_ROWS = 3000;
 var MEALS = {
-  'D1 晚餐': ['Chinuman 名嘉真', 'THE BURG 阿古豬漢堡排', 'Steakhouse Nakama', "hale'aina HOA", '福壽司'],
-  'D2 午餐': ['濱之家', '和食之信', 'Sailfish Cafe', '伊爾德雷', 'Makan Makan'],
-  'D2 晚餐': ['島豚屋 前兼久', '琉球之牛 恩納別館', 'Pizzeria da Enzo', '多幸山', '我那霸牧場'],
-  'D3 午餐': ['Orion Brasserie', 'Yukuruba', '琉之國 本店', "J.'s Kitchen", '茶呀'],
-  'D3 晚餐': ['本部牧場 名護店', '名護牛排', 'Chaabu 名護', '嘛桑', '肉久'],
-  'D4 午餐': ['名護屋', '翡翠', '百年古家 大家', '海喜食堂', '燒肉小幸'],
-  'D4 慶祝晚餐': ['豚匠 碧 ao', '嘉風', '嘉琉歌', 'Mammarella', '就是恩納'],
-  'D5 午餐': ['Posillipo', 'Capricious 食堂', 'Karakara', "Steak House DAY'S", '風庭']
+  '第一天 晚餐': ['Chinuman 名嘉真', 'THE BURG 阿古豬漢堡排', 'Steakhouse Nakama', "hale'aina HOA", '福壽司'],
+  '第二天 午餐': ['濱之家', '和食之信', 'Sailfish Cafe', '伊爾德雷', 'Makan Makan'],
+  '第二天 晚餐': ['島豚屋 前兼久', '琉球之牛 恩納別館', 'Pizzeria da Enzo', '多幸山', '我那霸牧場'],
+  '第三天 午餐': ['Orion Brasserie', 'Yukuruba', '琉之國 本店', "J.'s Kitchen", '茶呀'],
+  '第三天 晚餐': ['本部牧場 名護店', '名護牛排', 'Chaabu 名護', '嘛桑', '肉久'],
+  '第四天 午餐': ['名護屋', '翡翠', '百年古家 大家', '海喜食堂', '燒肉小幸'],
+  '第四天 慶祝晚餐': ['豚匠 碧 ao', '嘉風', '嘉琉歌', 'Mammarella', '就是恩納'],
+  '第五天 午餐': ['Posillipo', 'Capricious 食堂', 'Karakara', "Steak House DAY'S", '風庭']
 };
 
 function doGet(e) {
