@@ -1,15 +1,32 @@
 /**
- * 沖繩 2027 旅途記帳 — Google Apps Script 後端
- * 只做三件事：讀出全部支出、新增一筆、把一筆標成「已刪除」（不會真的刪資料）。
- * 只會動到這份試算表的「支出」分頁。
+ * 沖繩 2027 旅途記帳＋美食投票 — Google Apps Script 後端
+ * 同一份部署同時處理記帳與投票。
+ * 記帳只動「支出」分頁；投票只動「投票」分頁。
+ * 投票的 GET 只回傳「該投票人自己」的最新選擇，不會回傳其他人的票或票數。
  */
 var SHEET = '支出';
+var VOTE_SHEET = '投票';
 var P = ['Herry', 'Lulu', 'Sofia', 'Allen', 'Charlene'];
+var VOTERS = ['Herry', 'Lulu', 'Sofia', 'Allen', 'Charlene', '爸爸', '媽媽'];
 var CATS = ['美食', '活動', '交通雜支', '購物', '其他'];
 var MODES = ['規則', '全員', '指定'];
 var MAX_ROWS = 3000;
+var MEALS = {
+  'D1 晚餐': ['Chinuman 名嘉真', 'THE BURG 阿古豬漢堡排', 'Steakhouse Nakama', "hale'aina HOA", '福壽司'],
+  'D2 午餐': ['濱之家', '和食のぶ', 'Sailfish Cafe', 'イル・ド・レ沖縄', 'Makan Makan'],
+  'D2 晚餐': ['島豚屋 前兼久', '琉球之牛 恩納別館', 'Pizzeria da Enzo', '多幸山', '我那覇牧場'],
+  'D3 午餐': ['Orion Brasserie', 'Yukuruba', '琉之國 本店', "J.'s Kitchen", 'ちゃんや～'],
+  'D3 晚餐': ['本部牧場 名護店', '名護牛排', 'Chaabu 名護', 'まーさん', 'にく久'],
+  'D4 午餐': ['名護や。', '翡翠', '百年古家 大家', '海喜食堂', '燒肉こうちゃん'],
+  'D4 慶祝晚餐': ['豚匠 碧 ao', 'かふぅ', 'かりうた', 'Mammarella', '恩納だから。'],
+  'D5 午餐': ['Posillipo', 'Capricious 食堂', 'Karakara', "Steak House DAY'S", '風庭']
+};
 
 function doGet(e) {
+  var p = (e && e.parameter) || {};
+  if (p.action === 'vote' || p.action === 'myvotes') {
+    return out_(myVotes_(p.voter || ''));
+  }
   return out_(list_());
 }
 
@@ -19,6 +36,10 @@ function doPost(e) {
   try {
     var req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     var res;
+    if (req.action === 'vote') {
+      res = vote_(req);
+      return out_(res);
+    }
     if (req.action === 'add') res = add_(req.entry || {});
     else if (req.action === 'del') res = del_(String(req.id || ''));
     else res = { ok: false, error: 'unknown action' };
@@ -32,6 +53,7 @@ function doPost(e) {
 }
 
 function sheet_() { return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET); }
+function voteSheet_() { return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(VOTE_SHEET); }
 
 function lastRow_(sh) {
   var n = sh.getLastRow();
@@ -66,7 +88,7 @@ function fmt_(x, f) {
 
 function txt_(s, n) {
   s = String(s == null ? '' : s).replace(/[\r\n\t]+/g, ' ').trim().slice(0, n);
-  if (/^[=+\-@]/.test(s)) s = "'" + s;  // 防止被當成公式
+  if (/^[=+\-@]/.test(s)) s = "'" + s;
   return s;
 }
 
@@ -107,6 +129,41 @@ function del_(id) {
     if (String(ids[i][0]) === id) { sh.getRange(i + 2, 13).setValue('是'); return { ok: true }; }
   }
   return { ok: false, error: 'not found' };
+}
+
+function vote_(req) {
+  var voter = String(req.voter || '');
+  var meal = String(req.meal || '');
+  var shop = String(req.restaurant || '');
+  if (VOTERS.indexOf(voter) < 0) return { ok: false, error: 'bad voter' };
+  if (!MEALS[meal]) return { ok: false, error: 'bad meal' };
+  if (MEALS[meal].indexOf(shop) < 0) return { ok: false, error: 'bad restaurant' };
+  var sh = voteSheet_();
+  if (!sh) return { ok: false, error: 'vote sheet missing' };
+  var last = lastRow_(sh);
+  if (last > MAX_ROWS) return { ok: false, error: 'sheet full' };
+  var now = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd HH:mm');
+  sh.getRange(last + 1, 1, 1, 4).setValues([["'" + now, voter, meal, shop]]);
+  var mine = myVotes_(voter);
+  return { ok: true, voter: voter, picks: mine.picks || {} };
+}
+
+function myVotes_(voter) {
+  if (VOTERS.indexOf(voter) < 0) return { ok: false, error: 'bad voter' };
+  var sh = voteSheet_();
+  if (!sh) return { ok: false, error: 'vote sheet missing' };
+  var last = lastRow_(sh);
+  var picks = {};
+  if (last >= 2) {
+    var v = sh.getRange(2, 1, last - 1, 4).getValues();
+    for (var i = 0; i < v.length; i++) {
+      if (String(v[i][1]) !== voter) continue;  // never include anyone else
+      var meal = String(v[i][2]);
+      if (!MEALS[meal]) continue;
+      picks[meal] = String(v[i][3]);  // later row wins
+    }
+  }
+  return { ok: true, voter: voter, picks: picks };
 }
 
 function out_(o) {
